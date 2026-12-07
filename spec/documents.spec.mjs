@@ -144,6 +144,22 @@ describe("scene token conversion", () => {
 		);
 	});
 
+	it("converts V14 keyed detection modes, including an empty object", () => {
+		const token = {
+			sight: { range: 0 },
+			detectionModes: {
+				basicSight: { enabled: true, range: -1 },
+				seeInvisibility: { enabled: true, range: 30 },
+			},
+		};
+		expect(convertTokenVisionData(token, { target: "metric", current: "ft" })).to.deep.equal({
+			detectionModes: { seeInvisibility: { range: 9 } },
+		});
+		expect(
+			convertTokenVisionData({ sight: { range: 0 }, detectionModes: {} }, { target: "metric" }),
+		).to.deep.equal({});
+	});
+
 	it("uses the full synthetic actor and writes modern delta updates without changing the base actor", () => {
 		const baseData = creature();
 		const baseActor = { toObject: () => structuredClone(baseData) };

@@ -99,11 +99,21 @@ export const convertTokenVisionData = (tokenData, options = {}) => {
 	if (tokenData.sight?.range) {
 		updateData.sight = { range: convertDistance(tokenData.sight.range, current) };
 	}
-	if (tokenData.detectionModes?.some((mode) => mode.range > 0)) {
-		updateData.detectionModes = tokenData.detectionModes.map((mode) => ({
-			...mode,
-			range: mode.range > 0 ? convertDistance(mode.range, current) : mode.range,
-		}));
+	const detectionModes = tokenData.detectionModes;
+	if (Array.isArray(detectionModes)) {
+		if (detectionModes.some((mode) => mode?.range > 0)) {
+			updateData.detectionModes = detectionModes.map((mode) => ({
+				...mode,
+				range: mode.range > 0 ? convertDistance(mode.range, current) : mode.range,
+			}));
+		}
+	} else if (detectionModes && typeof detectionModes === "object") {
+		// V14 stores detection modes as an object keyed by mode ID.
+		for (const [id, mode] of Object.entries(detectionModes)) {
+			if (!(mode?.range > 0)) continue;
+			updateData.detectionModes ??= {};
+			updateData.detectionModes[id] = { range: convertDistance(mode.range, current) };
+		}
 	}
 	for (const field of ["dim", "bright"]) {
 		if (tokenData.light?.[field]) {
