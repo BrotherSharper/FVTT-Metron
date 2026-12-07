@@ -66,14 +66,15 @@ Hooks.once("ready", () => {
 Hooks.on("getHeaderControlsActorSheetV2", onSheetHeaderButtons);
 Hooks.on("getHeaderControlsItemSheet5e", onSheetHeaderButtons);
 Hooks.on("getJournalSheetHeaderButtons", onSheetHeaderButtons);
+Hooks.on("getHeaderControlsJournalEntrySheet", onSheetHeaderButtons);
 Hooks.on("getHeaderControlsSceneConfig", onSheetHeaderButtons);
 
 // Context menu buttons
 Hooks.on("getCompendiumContextOptions", (_html, buttons) => {
 	buttons.push({
-		name: "METRON.Convert",
+		label: "METRON.Convert",
 		icon: '<i class="fas fa-pencil-ruler"></i>',
-		callback: (li) => {
+		onClick: (_event, li) => {
 			const pack = game.packs.get(li.dataset.pack);
 			if (pack) return packs.convertPack(pack);
 		},
@@ -81,9 +82,9 @@ Hooks.on("getCompendiumContextOptions", (_html, buttons) => {
 });
 Hooks.on("getSceneContextOptions", (_html, buttons) => {
 	buttons.push({
-		name: "METRON.Convert",
+		label: "METRON.Convert",
 		icon: '<i class="fas fa-pencil-ruler"></i>',
-		callback: (li) => {
+		onClick: (_event, li) => {
 			const scene = game.scenes.get(li.dataset.entryId);
 			if (scene) return metron.scene.convertScene(scene);
 		},

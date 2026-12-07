@@ -28,6 +28,23 @@ SPDX-License-Identifier: MIT
 
 Metron is a dnd5e-specific module converting actors, items, their descriptions and text fields, as well as scenes and journal entries from imperial to metric units.
 
+## Compatibility
+
+This checkout targets **Foundry VTT V14 (14.367 or newer)** and **D&D5e 6.1.2**.
+Movement speeds (including formulas and bonuses), darkvision and other sense ranges use the
+current system data fields. Actor overrides and embedded species are both converted, while
+empty values remain inherited. Prototype tokens and scene tokens also convert sight,
+detection-mode ranges and emitted light distances.
+
+Conversions remain manual; enable Metron and use the sheet's header controls menu.
+Converting an actor does not change existing scene tokens: convert the scene separately
+to update its grid, lights and token distances. Linked tokens retain their linked actor;
+unlinked tokens receive converted synthetic-actor data.
+
+If a previous Metron version changed the units without converting the values (for example,
+`60 m` darkvision that originally meant `60 ft`), restore a backup or correct those values
+before converting. Already-metric fields are deliberately not converted again.
+
 **IMPORTANT:** While the module aims to reliably convert documents in place, it is _heavily_ recommended to make a backup of all data to be converted.
 
 To convert a document, click on the `Convert` button in the document's sheet's header buttons.
@@ -74,6 +91,10 @@ You can build the project by running
 npm run build
 ```
 
+To test this updated checkout locally, copy the **contents** of `dist` into your Foundry
+user-data `Data/modules/metron` directory, replacing the previous module files, then
+restart Foundry. The published upstream release does not contain these local changes.
+
 Alternatively, after having built the module at least once and having linked its `dist` directory, you can run
 
 ```bash
@@ -89,6 +110,10 @@ You can run the tests by running
 ```bash
 npm test
 ```
+
+For a single non-interactive run, use `npm test -- --run`.
+The regression suite uses Foundry API doubles; a live V14 world is still needed to
+verify actual document validation, sheet rendering and canvas vision.
 
 ## Licensing
 

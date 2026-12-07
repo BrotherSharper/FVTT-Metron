@@ -48,7 +48,7 @@ export const convertActorData = (actor, options = {}) => {
 			const itemData = item instanceof CONFIG.Item.documentClass ? item.toObject() : item;
 			const itemUpdateData = convertItemData(itemData, options);
 			if (foundry.utils.isEmpty(itemUpdateData)) return itemData;
-			return foundry.utils.mergeObject(itemData, itemUpdateData);
+			return foundry.utils.mergeObject(itemData, itemUpdateData, { inplace: false });
 		});
 	}
 
@@ -60,35 +60,55 @@ export const convertActorData = (actor, options = {}) => {
 		if (convertedString !== value) updateData.system[field] = convertedString;
 	}
 
-	// Senses and Movement (if not set by race)
-	if (!actor.items.some((i) => i.type === "race")) {
-		updateData.system.attributes ??= {};
-		for (const field of ["senses", "movement"]) {
-			const fieldData = actor.system?.attributes?.[field];
-			updateData.system.attributes[field] = convertDistanceField(fieldData, target);
+	const race =
+		actor.items?.find((item) => item._id === actor.system?.details?.race) ??
+		actor.items?.find((item) => item.type === "race");
+	// Convert stored overrides as well as the species, leaving inherited values empty.
+	for (const field of ["senses", "movement"]) {
+		const fieldData = actor.system?.attributes?.[field];
+		if (!fieldData) continue;
+		const converted = convertDistanceField(
+			{ ...fieldData, units: fieldData.units ?? race?.system?.[field]?.units },
+			target,
+		);
+		if (!foundry.utils.isEmpty(converted)) {
+			updateData.system.attributes ??= {};
+			updateData.system.attributes[field] = converted;
 		}
 	}
 
 	// Prototype token
 	const prototypeToken = actor.prototypeToken;
 	if (prototypeToken) {
-		const movementUnits = actor.system.attributes.movement.units;
-		const sensesUnits = actor.system.attributes.senses.units;
-		if (movementUnits || sensesUnits) {
-			const inferredUnitSystem = getUnitSystem(
-				getUnitFromString(movementUnits ?? sensesUnits),
-			);
+		const movementUnits =
+			actor.system?.attributes?.movement?.units ?? race?.system?.movement?.units;
+		const sensesUnits = actor.system?.attributes?.senses?.units ?? race?.system?.senses?.units;
+		const inferredUnitSystem = getUnitSystem(
+			getUnitFromString(
+				sensesUnits ??
+					movementUnits ??
+					game.dnd5e?.utils.defaultUnits("length") ??
+					UNITS.FEET,
+			),
+		);
 
-			const currentUnitSystem =
-				actor.flags[MODULE_ID]?.unitSystem ?? inferredUnitSystem ?? UNIT_SYSTEMS.IMPERIAL;
-			const tokenUpdateData = convertTokenVisionData(prototypeToken, {
-				current: currentUnitSystem === UNIT_SYSTEMS.IMPERIAL ? UNITS.FEET : UNITS.METER,
-				...options,
-			});
-			if (!foundry.utils.isEmpty(tokenUpdateData)) {
-				updateData.prototypeToken = tokenUpdateData;
-				foundry.utils.setProperty(updateData, `flags.${MODULE_ID}.unitSystem`, target);
-			}
+		const currentUnitSystem =
+			actor.flags?.[MODULE_ID]?.unitSystem ?? inferredUnitSystem ?? UNIT_SYSTEMS.IMPERIAL;
+		const tokenUpdateData = convertTokenVisionData(prototypeToken, {
+			...options,
+			target,
+			current: currentUnitSystem === UNIT_SYSTEMS.IMPERIAL ? UNITS.FEET : UNITS.METER,
+		});
+		if (!foundry.utils.isEmpty(tokenUpdateData)) {
+			updateData.prototypeToken = tokenUpdateData;
+			foundry.utils.setProperty(
+				updateData,
+				`flags.${MODULE_ID}.unitSystem`,
+				target ??
+					(currentUnitSystem === UNIT_SYSTEMS.IMPERIAL
+						? UNIT_SYSTEMS.METRIC
+						: UNIT_SYSTEMS.IMPERIAL),
+			);
 		}
 	}
 

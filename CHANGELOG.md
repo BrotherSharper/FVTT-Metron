@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.5.0](https://github.com/BrotherSharper/FVTT-Metron/compare/v0.4.0...v0.5.0) (2026-12-07)
+
+### Bug Fixes
+
+* Target Foundry VTT V14 and D&D5e 6.1.2.
+* Convert nested movement speeds, movement formulas and bonuses, and sense ranges.
+* Convert actor overrides alongside species without replacing inherited values.
+* Convert token detection and light ranges and write unlinked actors through ActorDelta.
+* Support V14 context menus, V2 journal controls and container conversion without contents.
+* Use current journal document data in compendiums and restore compendium locks on errors.
+* Discover regression tests correctly on Windows.
+
 ## [0.4.0](https://github.com/Ethaks/FVTT-Metron/compare/v0.3.7...v0.4.0) (2025-12-03)
 
 

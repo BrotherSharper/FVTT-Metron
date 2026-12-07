@@ -40,6 +40,20 @@ function setProperty(object, key, value) {
 	return changed;
 }
 
+function mergeObject(original, other, { inplace = true } = {}) {
+	const result = inplace ? original : structuredClone(original);
+	for (const [key, value] of Object.entries(other)) {
+		if (key.includes(".")) {
+			setProperty(result, key, structuredClone(value));
+		} else if (value && typeof value === "object" && !Array.isArray(value)) {
+			result[key] = mergeObject(result[key] ?? {}, value);
+		} else {
+			result[key] = structuredClone(value);
+		}
+	}
+	return result;
+}
+
 function getType(variable) {
 	// Primitive types, handled with simple typeof check
 	const typeOf = typeof variable;
@@ -96,8 +110,13 @@ export default function setup() {
 		utils: {
 			getProperty,
 			setProperty,
+			mergeObject,
+			isEmpty: (value) => !value || Object.keys(value).length === 0,
 		},
 	};
-	globalThis.CONFIG = { DND5E: { movementUnits: { ft: "ft" } } };
+	globalThis.CONFIG = {
+		Item: { documentClass: class {} },
+		DND5E: { movementUnits: { ft: "ft", m: "m", mi: "mi", km: "km" }, rangeTypes: {} },
+	};
 }
 setup();

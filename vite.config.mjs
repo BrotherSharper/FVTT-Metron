@@ -72,7 +72,7 @@ const config = defineConfig(() => {
 		},
 		test: defineTestConfig({
 			dir: resolve("spec"),
-			include: [resolve("spec") + "/**/*.{test,spec}.{js,mjs}"],
+			include: [resolve("spec").replaceAll("\\", "/") + "/**/*.{test,spec}.{js,mjs}"],
 			setupFiles: [resolve("spec/setup.mjs")],
 			coverage: {
 				provider: "v8",

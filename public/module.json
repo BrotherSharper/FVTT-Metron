@@ -4,25 +4,27 @@
 	"title": "Metron",
 	"description": "Convert measurements from the metric system to the imperial system and vice versa.",
 	"authors": [{ "name": "Ethaks", "email": "ethaks@pm.me", "discord": "ethaks" }],
-	"url": "This is auto replaced",
+	"url": "https://github.com/BrotherSharper/FVTT-Metron",
 	"license": "MIT",
-	"readme": "https://github.com/Ethaks/FVTT-Metron/blob/master/README.md",
-	"bugs": "https://github.com/Ethaks/FVTT-Metron/issues",
-	"changelog": "https://github.com/Ethaks/FVTT-Metron/blob/master/CHANGELOG.md",
-	"version": "0.4.0",
-	"compatibility": { "minimum": "13", "verified": "13" },
+	"readme": "https://github.com/BrotherSharper/FVTT-Metron/blob/main/README.md",
+	"bugs": "https://github.com/BrotherSharper/FVTT-Metron/issues",
+	"changelog": "https://github.com/BrotherSharper/FVTT-Metron/blob/main/CHANGELOG.md",
+	"version": "0.5.0",
+	"compatibility": { "minimum": "14.367", "verified": "14" },
 	"esmodules": ["metron.js"],
 	"languages": [
 		{ "lang": "en", "name": "English", "path": "lang/en.json" },
 		{ "lang": "ja", "name": "日本語", "path": "lang/ja.json" }
 	],
 	"relationships": {
-		"systems": [{ "id": "dnd5e", "verified": "5.0.0" }],
+		"systems": [
+			{ "id": "dnd5e", "compatibility": { "minimum": "6.1.2", "verified": "6.1.2" } }
+		],
 		"requires": [],
 		"conflicts": []
 	},
 	"socket": false,
-	"manifest": "This is auto replaced",
-	"download": "https://github.com/Ethaks/FVTT-Metron/releases/download/v0.4.0/module.zip",
+	"manifest": "https://github.com/BrotherSharper/FVTT-Metron/releases/latest/download/module.json",
+	"download": "https://github.com/BrotherSharper/FVTT-Metron/releases/download/v0.5.0/module.zip",
 	"library": false
 }

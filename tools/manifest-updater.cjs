@@ -11,7 +11,7 @@ module.exports.readVersion = function (contents) {
 module.exports.writeVersion = function (contents, version) {
 	const json = JSON.parse(contents);
 	json.version = version;
-	json.download = `https://github.com/Ethaks/FVTT-Metron/releases/download/v${version}/module.zip`;
+	json.download = `${json.url}/releases/download/v${version}/module.zip`;
 	return prettier.format(JSON.stringify(json), {
 		parser: "json",
 	});

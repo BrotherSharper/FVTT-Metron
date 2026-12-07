@@ -26,7 +26,7 @@ export const convertItemData = (data, options = {}) => {
 
 	const systemData = data.system ?? data.data;
 	/** @type {UnitSystem} */
-	const currentUnitSystem = data.flags[MODULE_ID]?.unitSystem ?? "imperial";
+	const currentUnitSystem = data.flags?.[MODULE_ID]?.unitSystem ?? "imperial";
 	if (!(target !== null && currentUnitSystem === target)) {
 		foundry.utils.setProperty(
 			updateData,
@@ -111,7 +111,7 @@ export const convertItem = async (item, options = {}) => {
 	const itemData = item.toObject();
 	const updateData = convertItemData(itemData, options);
 
-	if (item.type !== "container") return item.update(updateData);
+	if (item.type !== "container" || !options.convertContents) return item.update(updateData);
 
 	// Handle container content sibling items
 	if (item.type === "container" && options.convertContents) {

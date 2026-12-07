@@ -24,6 +24,7 @@ import { MODULE_ID, UNIT_SYSTEMS } from "./utils.mjs";
 export const onSheetHeaderButtons = (sheet, buttons) => {
 	if (sheet.isEditable) {
 		buttons.unshift({
+			action: "metron-convert",
 			class: "metron-convert",
 			icon: "fas fa-pencil-ruler",
 			label: "METRON.Convert",

@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { convertDistanceField } from "../src/module/documents/common.mjs";
 
 describe("convertDistanceField", function () {
@@ -51,5 +51,81 @@ describe("convertDistanceField", function () {
 		expect(convertDistanceField(field, "metric")).to.deep.equal({
 			units: "m",
 		});
+	});
+
+	it("converts modern movement mappings, numeric strings and bonuses without changing multipliers", () => {
+		const field = {
+			units: "ft",
+			speeds: { walk: "30", fly: "60", swim: "", climb: null, jump: 10 },
+			bonus: "5",
+			multiplier: 2,
+			hover: true,
+		};
+		expect(convertDistanceField(field, "metric")).to.deep.equal({
+			units: "m",
+			speeds: { walk: "9", fly: "18", swim: "", climb: null, jump: 3 },
+			bonus: "1.5",
+		});
+		expect(field.speeds.walk).to.equal("30");
+	});
+
+	it("scales movement formulas without evaluating their actor references", () => {
+		expect(
+			convertDistanceField(
+				{
+					units: "ft",
+					speeds: { walk: "30 + @abilities.str.mod" },
+					bonus: "max(5, 10)",
+				},
+				"metric",
+			),
+		).to.deep.equal({
+			units: "m",
+			speeds: { walk: "(30 + @abilities.str.mod) * 0.3" },
+			bonus: "(max(5, 10)) * 0.3",
+		});
+	});
+
+	it("reverses formula scaling without a rounded reciprocal conversion factor", () => {
+		const metric = convertDistanceField(
+			{
+				units: "ft",
+				speeds: { walk: "30 + @abilities.str.mod" },
+			},
+			"metric",
+		);
+		expect(convertDistanceField(metric, "imperial").speeds.walk).to.equal(
+			"((30 + @abilities.str.mod) * 0.3) / 0.3",
+		);
+	});
+
+	it("converts modern senses and preserves unset and zero ranges on a round trip", () => {
+		const field = {
+			units: "ft",
+			ranges: { darkvision: 60, blindsight: 10, truesight: 0, tremorsense: null },
+		};
+		const metric = convertDistanceField(field, "metric");
+		expect(metric).to.deep.equal({
+			units: "m",
+			ranges: { darkvision: 18, blindsight: 3, truesight: 0, tremorsense: null },
+		});
+		expect(convertDistanceField(metric, "metric")).to.deep.equal({});
+		expect(convertDistanceField(metric, "imperial")).to.deep.equal(field);
+	});
+
+	it("uses the system's metric default for automatic units", () => {
+		const defaultUnits = vi.fn(() => "m");
+		game.dnd5e = { utils: { defaultUnits } };
+		try {
+			const field = { units: null, speeds: { walk: "9" } };
+			expect(convertDistanceField(field, "metric")).to.deep.equal({});
+			expect(convertDistanceField(field, "imperial")).to.deep.equal({
+				units: "ft",
+				speeds: { walk: "30" },
+			});
+			expect(defaultUnits).toHaveBeenCalledWith("length");
+		} finally {
+			delete game.dnd5e;
+		}
 	});
 });

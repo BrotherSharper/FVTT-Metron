@@ -62,57 +62,56 @@ export const convertSceneData = (scene, options = {}) => {
 };
 
 /**
- * Converts a token's `actorData` to the other unit system.
+ * Converts an unlinked token's synthetic actor using its base actor and delta.
  *
  *
  * @param {object} tokenData - A token's complete data object
  * @param {ConversionOptions} [options] - Options for conversion
- * @returns {{actorData: object}} A partial update object
+ * @returns {{delta?: object}} A partial update object
  */
 const convertTokenActorData = (tokenData, options = {}) => {
-	if (!tokenData.actorId || tokenData.actorLink) {
-		tokenData.delta = {};
-	} else if (!game.actors.has(tokenData.actorId)) {
-		tokenData.actorId = null;
-		tokenData.delta = {};
-	} else if (!tokenData.actorLink) {
-		const actorData = tokenData.delta;
-		const actorUpdate = convertActorData(actorData, options);
-
-		// Handle item updates
-		if (actorUpdate.items?.length) {
-			const updates = new Map(actorUpdate.items.map((item) => [item._id, item]));
-			tokenData.delta?.items?.forEach((original) => {
-				const update = updates.get(original._id);
-				if (update) foundry.utils.mergeObject(original, update);
-			});
-			delete actorUpdate.items;
-		}
-		foundry.utils.mergeObject(tokenData.delta, actorUpdate);
-	}
-	return foundry.utils.isEmpty(tokenData.delta) ? {} : { actorData: tokenData.delta };
+	if (!tokenData.actorId || tokenData.actorLink) return {};
+	const baseActor = game.actors.get(tokenData.actorId);
+	if (!baseActor)
+		throw new Error(`Metron | Missing actor ${tokenData.actorId} for token ${tokenData._id}`);
+	const delta = new foundry.documents.ActorDelta(tokenData.delta ?? {});
+	const actor = foundry.documents.ActorDelta.applyDelta(delta, baseActor);
+	if (!actor) throw new Error(`Metron | Unable to prepare actor for token ${tokenData._id}`);
+	const actorUpdate = convertActorData(actor.toObject(), options);
+	delete actorUpdate.prototypeToken;
+	return { delta: actorUpdate };
 };
 
 /**
- * Converts a token's `sight` data
+ * Converts a token's sight, detection modes and emitted light distances.
  *
  * @param {object} tokenData - A {@link TokenDocument} or its data object
  * @param {ConversionOptions} [options] - Options for conversion
- * @returns {{sight?: TokenSightData}} A partial update object
+ * @returns {object} A partial update object
  */
 export const convertTokenVisionData = (tokenData, options = {}) => {
-	const { target, current = UNITS.FEET } = options;
+	const { target } = getConversionOptions(options);
+	const current = options.current ?? UNITS.FEET;
 	const currentUnitSystem = getUnitSystem(current);
 	if (target === currentUnitSystem) return {};
 
-	const sight = tokenData.sight;
-	if (!sight) return {};
-	const { range } = sight;
-	if (range) {
-		sight.range = convertDistance(range, current);
+	const updateData = {};
+	if (tokenData.sight?.range) {
+		updateData.sight = { range: convertDistance(tokenData.sight.range, current) };
 	}
-
-	return { sight };
+	if (tokenData.detectionModes?.some((mode) => mode.range > 0)) {
+		updateData.detectionModes = tokenData.detectionModes.map((mode) => ({
+			...mode,
+			range: mode.range > 0 ? convertDistance(mode.range, current) : mode.range,
+		}));
+	}
+	for (const field of ["dim", "bright"]) {
+		if (tokenData.light?.[field]) {
+			updateData.light ??= {};
+			updateData.light[field] = convertDistance(tokenData.light[field], current);
+		}
+	}
+	return updateData;
 };
 
 /**
@@ -120,25 +119,22 @@ export const convertTokenVisionData = (tokenData, options = {}) => {
  *
  * @param {AmbientLight | object} light
  * @param {ConversionOptions} [options]
- * @returns {{dim?: number, bright?: number}} A partial update object
+ * @returns {{config?: object}} A partial update object
  */
 const convertLightData = (light, options = {}) => {
 	const lightData = "toObject" in light ? light.toObject() : light;
 	const { target, current = UNITS.FEET } = options;
 	const currentUnitSystem = getUnitSystem(current);
 	if (target === currentUnitSystem) return {};
-	const { dim, bright } = lightData.config;
-	if (dim) {
-		lightData.config.dim = convertDistance(dim, current);
+	const config = {};
+	for (const field of ["dim", "bright"]) {
+		if (lightData.config[field])
+			config[field] = convertDistance(lightData.config[field], current);
 	}
-	if (bright) {
-		lightData.config.bright = convertDistance(bright, current);
-	}
-	return lightData;
+	return foundry.utils.isEmpty(config) ? {} : { config };
 };
 
 export const convertScene = async (scene, options) => {
 	const updateData = convertSceneData(scene.toObject(), options);
 	await scene.update(updateData);
-	scene.tokens.forEach((token) => (token._actor = null));
 };
